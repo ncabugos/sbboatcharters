@@ -451,6 +451,30 @@
   margin-top: var(--space-lg);
 }
 
+/* ===== CHANNEL REPORT NOTES ===== */
+.reportNotes {
+  margin-top: var(--space-xl);
+  border-top: 1px solid rgba(0,0,0,0.1);
+}
+
+.reportNote {
+  padding: var(--space-lg) 0;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+.reportNoteDate {
+  margin-bottom: var(--space-xs);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-semibold);
+}
+
+.reportNoteDate a {
+  color: var(--color-deep-navy);
+}
+
 /* ===== QUESTIONS ===== */
 .faqList {
   margin-top: var(--space-xl);

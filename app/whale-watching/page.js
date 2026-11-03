@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
-import { getTourWithOptions, fromPrice, CALL_FOR_PRICING } from '@/lib/catalog';
+import { getTourWithOptions, fromPrice, hoursLabel, perPersonPrice, CALL_FOR_PRICING } from '@/lib/catalog';
 import { formatUsd } from '@/lib/pricing';
 import { pageMetadata } from '@/lib/seo';
-import { jsonLdString } from '@/lib/structuredData';
 import TripSchema from '../components/TripSchema';
+import TripFaqs from '../components/TripFaqs';
+import ReportNotes from '../components/ReportNotes';
 import LatestReport from '../components/LatestReport';
 
 const SLUG = 'whale-watching';
@@ -72,15 +73,7 @@ const KNOW = [
   'Tips appreciated (10 to 20% is standard)',
 ];
 
-// "2, 3 or 4 hours" from whichever options are active.
-function hoursLabel(options) {
-  const hours = [...new Set(options.map((o) => o.duration_min / 60))].sort((a, b) => a - b);
-  if (!hours.length) return null;
-  if (hours.length === 1) return `${hours[0]} hours`;
-  return `${hours.slice(0, -1).join(', ')} or ${hours.at(-1)} hours`;
-}
-
-function faqs({ options, maxParty }) {
+function faqs({ options, maxParty, from, perPerson, tour }) {
   const prices = options
     .map((o) => `${formatUsd(o.display_cents)} for ${o.duration_min / 60} hours`)
     .join(', ');
@@ -96,6 +89,10 @@ function faqs({ options, maxParty }) {
         : `Call (805) 722-2282 for current prices. The price is for the whole boat, up to ${maxParty} guests.`,
     },
     {
+      q: 'Should I book a private charter or a shared boat?',
+      a: `A shared boat sells seats on a set schedule, often with a hundred or more people on board. A private charter is one price for the whole boat: your group picks the day and start time, and we stay with the whales as long as your trip allows.${perPerson && from ? ` Split ${maxParty} ways, a ${from.hours} hour trip comes to ${perPerson} a person.` : ''}`,
+    },
+    {
       q: 'Which trip length should I book?',
       a: 'Gray whales travel close to shore, so two hours often works in winter and spring. In summer, blue whales and humpbacks usually feed farther out in the channel, so three or four hours gives more time to find them and stay with them.',
     },
@@ -106,6 +103,10 @@ function faqs({ options, maxParty }) {
     {
       q: 'How close do we get to the whales?',
       a: 'Federal law requires boats to stay at least 100 yards from whales. If a whale chooses to come closer, we put the engines in neutral and let it pass. Curious humpbacks and gray whales sometimes do.',
+    },
+    {
+      q: 'What is the cancellation policy?',
+      a: tour?.policy_text || 'Call (805) 722-2282 for the current cancellation policy.',
     },
     {
       q: 'Where do we meet?',
@@ -121,24 +122,11 @@ export default async function WhaleWatching() {
   const from = fromPrice(options);
   const pricing = from?.label ?? CALL_FOR_PRICING;
   const lengths = hoursLabel(options) ?? '2 to 4 hours';
-  const cheapest = options.length ? Math.min(...options.map((o) => o.display_cents)) : null;
-  const perPerson = cheapest ? formatUsd(Math.ceil(cheapest / maxParty / 100) * 100) : null;
-  const FAQS = faqs({ options, maxParty });
-
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQS.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  };
+  const perPerson = perPersonPrice(options, maxParty);
 
   return (
     <>
       <TripSchema slug={SLUG} {...META} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(faqSchema) }} />
 
       <section className={styles.hero}>
         <img src="/images/whale-watching-hero.jpg" alt="Orcas swimming in the Santa Barbara Channel with the Santa Ynez Mountains behind" className={styles.heroBgImage} loading="eager" fetchPriority="high" />
@@ -178,7 +166,7 @@ export default async function WhaleWatching() {
           <div className={styles.detailsCard}>
             <h3 className={styles.detailsTitle}>Trip Details</h3>
             {[
-              { svg: <IconCalendar />, label: 'Season', value: 'Year round, whales change by season' },
+              { svg: <IconCalendar />, label: 'Season', value: 'Year round, gray whales December to May' },
               { svg: <IconClock />, label: 'Trip Length', value: lengths },
               { svg: <IconPeople />, label: 'Capacity', value: `Up to ${maxParty} guests, private` },
               { svg: <IconPin />, label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
@@ -231,6 +219,8 @@ export default async function WhaleWatching() {
           </p>
         </div>
       </section>
+
+      <ReportNotes field="wildlife" />
 
       <section className={`section ${styles.highlights}`}>
         <div className="container">
@@ -304,26 +294,11 @@ export default async function WhaleWatching() {
         </div>
       </section>
 
-      {/* Visible answers, in plain HTML, are what search and AI answers quote. */}
-      <section className={`section ${styles.info}`}>
-        <div className="container container--narrow">
-          <div style={{ textAlign: 'center' }}>
-            <h2 className="section-title">Common Questions</h2>
-          </div>
-          <div className={styles.faqList}>
-            {FAQS.map((f) => (
-              <details key={f.q} className={styles.faqItem}>
-                <summary className={styles.faqQuestion}>{f.q}</summary>
-                <p className={styles.faqAnswer}>{f.a}</p>
-              </details>
-            ))}
-          </div>
-          <p className={styles.sourceNote}>
-            Heading to the islands too? Whales are often part of our{' '}
-            <Link href="/channel-islands-tour/">Channel Islands tour</Link>.
-          </p>
-        </div>
-      </section>
+      <TripFaqs faqs={faqs({ options, maxParty, from, perPerson, tour: result?.tour })}>
+        Heading to the islands too? Whales are often part of our{' '}
+        <Link href="/channel-islands-tour/">Channel Islands tour</Link>. Want an evening on the water
+        instead? Book a <Link href="/coastal-sunset-cruises/">private sunset cruise</Link>.
+      </TripFaqs>
 
       <section className={styles.serviceCTA}>
         <img src="/images/whale-watching-hero.jpg" alt="" className={styles.ctaBgImg} aria-hidden="true" />

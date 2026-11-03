@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
-import { getTourWithOptions, fromPrice, CALL_FOR_PRICING } from '@/lib/catalog';
-import { seasonLabel } from '@/lib/season';
+import { getTourWithOptions, fromPrice, perPersonPrice, CALL_FOR_PRICING } from '@/lib/catalog';
+import { seasonLabel, compactSeasonLabel, longDate } from '@/lib/season';
 import { FALLBACK_SEASON } from '@/lib/lobsterSeason';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripFaqs from '../components/TripFaqs';
+import ReportNotes from '../components/ReportNotes';
 import LatestReport from '../components/LatestReport';
 
 const SLUG = 'lobster-diving';
@@ -13,17 +15,40 @@ const SLUG = 'lobster-diving';
 // hourly, so a change in the database shows here without a deploy.
 export const revalidate = 3600;
 
-// Shared by the page's metadata and its TouristTrip schema, so they can't drift.
 const META = {
   path: '/lobster-diving/',
   title: 'Santa Barbara Lobster Diving Charters',
-  description:
-    'Private guided spiny lobster dives in Santa Barbara and the Channel Islands. 8 hour day or night trips for up to 4 divers, October through March.',
   image: '/images/lobster-diving-hero.jpg',
   imageAlt: 'California spiny lobster in a kelp forest',
 };
 
-export const metadata = pageMetadata(META);
+// People searching "lobster season santa barbara" want the dates, so the search
+// title and description lead with them. Read from the catalog so they roll over.
+async function loadTrip() {
+  const result = await getTourWithOptions(SLUG);
+  const start = result?.tour.season_start ?? FALLBACK_SEASON.start;
+  const end = result?.tour.season_end ?? FALLBACK_SEASON.end;
+  const options = result?.options ?? [];
+  const maxParty = result?.tour.max_party ?? 4;
+  const perDiver = perPersonPrice(options, maxParty);
+  const season = seasonLabel(start, end);
+  return {
+    tour: result?.tour,
+    end,
+    options,
+    maxParty,
+    perDiver,
+    season,
+    compactSeason: compactSeasonLabel(start, end),
+    // Shared by the page's metadata and its TouristTrip schema, so they can't drift.
+    description: `Lobster season runs ${season}. Private 8 hour day or night dive charters from Santa Barbara Harbor for up to ${maxParty} divers${perDiver ? `, ${perDiver} a diver` : ''}.`,
+  };
+}
+
+export async function generateMetadata() {
+  const { compactSeason, description } = await loadTrip();
+  return pageMetadata({ ...META, title: `Santa Barbara Lobster Season: ${compactSeason}`, description });
+}
 
 const Icon = ({ children }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
@@ -67,26 +92,57 @@ const KNOW = [
   'Tips appreciated (10 to 20% is standard)',
 ];
 
+function faqs({ season, from, perDiver, maxParty, tour }) {
+  return [
+    {
+      q: 'When is lobster season in Santa Barbara?',
+      a: `Lobster season runs ${season}. California sets it by rule: it opens at 6 PM on the Friday before the first Wednesday in October and closes on the first Wednesday after March 15.`,
+    },
+    {
+      q: 'How much is a lobster diving charter?',
+      a: from
+        ? `From ${from.fromUsd} for the whole boat, up to ${maxParty} divers, with all fees included. Split ${maxParty} ways, that comes to ${perDiver} a diver.`
+        : `Call (805) 722-2282 for current prices. The price is for the whole boat, up to ${maxParty} divers.`,
+    },
+    {
+      q: 'Do I need a license to dive for lobster?',
+      a: 'Yes. Every diver needs a valid California sport fishing license and a spiny lobster report card. You also need a gauge: the minimum size is 3¼ inches of carapace, and the limit is 7 lobster per person per day.',
+    },
+    {
+      q: 'Should I book a day trip or a night trip?',
+      a: 'Night is usually more productive, because lobster leave their holes after dark and walk the open bottom. Day trips suit divers who want daylight and more time to cover ground. Both run 8 hours.',
+    },
+    {
+      q: 'Do I need to be an experienced diver?',
+      a: 'These trips are best suited to experienced freedivers. Lobster are taken by hand, and a night trip means diving in the dark with a light. Call (805) 722-2282 if you are not sure the trip fits your group.',
+    },
+    {
+      q: 'What is the cancellation policy?',
+      a: tour?.policy_text || 'Call (805) 722-2282 for the current cancellation policy.',
+    },
+    {
+      q: 'Where do we meet?',
+      a: 'At the Marina 3 gate in Santa Barbara Harbor, next to the paid harbor lot ($2.50 an hour). Please arrive 10 to 15 minutes early.',
+    },
+  ];
+}
+
 export default async function LobsterDiving() {
-  const result = await getTourWithOptions(SLUG);
-  const pricing = fromPrice(result?.options)?.label ?? CALL_FOR_PRICING;
-  const season = seasonLabel(
-    result?.tour.season_start ?? FALLBACK_SEASON.start,
-    result?.tour.season_end ?? FALLBACK_SEASON.end
-  );
+  const { tour, end, options, maxParty, perDiver, season, description } = await loadTrip();
+  const from = fromPrice(options);
+  const pricing = from?.label ?? CALL_FOR_PRICING;
 
   return (
     <>
-      <TripSchema slug="lobster-diving" {...META} />
+      <TripSchema slug={SLUG} {...META} description={description} />
       <section className={styles.hero}>
         <img src="/images/lobster-diving-hero.jpg" alt="California spiny lobster on a reef in a kelp forest" className={styles.heroBgImage} loading="eager" fetchPriority="high" />
         <div className={styles.heroOverlay} style={{ background: 'linear-gradient(165deg, rgba(10,22,40,0.82) 0%, rgba(10,46,53,0.62) 40%, rgba(13,80,85,0.5) 100%)' }} />
         <div className={`container ${styles.heroContent}`}>
-          <span className={styles.heroLabel}>Lobster Season · Day & Night Trips · Up to 4 Divers</span>
-          <h1 className={styles.heroTitle}>Lobster Diving Charters</h1>
+          <h1 className={styles.heroTitle}>Santa Barbara Lobster Diving Charters</h1>
           <p className={styles.heroSubtitle}>
-            Eight hours on the water hunting California spiny lobster with Captain Garrick.
-            Dive the kelp by day, or go after dark when the bugs come out to roam.
+            Lobster season runs {season}. Spend eight hours on the water with Captain Garrick, day or
+            night, with up to {maxParty} divers on a private boat.
           </p>
         </div>
       </section>
@@ -94,8 +150,7 @@ export default async function LobsterDiving() {
       <section className={`section ${styles.info}`}>
         <div className={`container ${styles.infoGrid}`}>
           <div className={styles.infoContent}>
-            <span className="section-label">The Season</span>
-            <h2 className="section-title">Santa Barbara's Spiny Lobster Charter</h2>
+            <h2 className="section-title">Santa Barbara Lobster Season Dates</h2>
             <div className={styles.divider}></div>
             <p className={styles.infoText}>
               California spiny lobster season runs <strong>{season}</strong>. For those few months
@@ -106,14 +161,15 @@ export default async function LobsterDiving() {
             <p className={styles.infoText}>
               Spiny lobster are taken by hand, with no spears and no hooks. It's a freediver's game.
               Read the ledge, spot the antennae, and commit to the grab before the bug backs into
-              its hole. We put you on productive structure along the coast and across all the
-              islands, and the captain's local knowledge does the rest.
+              its hole. We put you on productive structure along the coast and across the Channel
+              Islands, and the captain's local knowledge does the rest.
             </p>
             <p className={styles.infoText}>
               Choose a <strong>day trip</strong> to work the kelp and reef ledges in daylight, or a
               <strong> night trip</strong> for when lobster leave their crevices and walk the open
-              bottom. Both run eight hours, both are private, and both are capped at four divers so
-              everyone gets real water time.
+              bottom. Both run eight hours and both are private: no seats sold to strangers, just
+              your group leaving from Santa Barbara Harbor.
+              {perDiver && from && <> The boat is {from.fromUsd} with all fees included, which comes to <strong>{perDiver} a diver</strong> with {maxParty} divers.</>}
             </p>
           </div>
           <div className={styles.detailsCard}>
@@ -121,7 +177,7 @@ export default async function LobsterDiving() {
             {[
               { svg: <IconCalendar />, label: 'Season', value: season },
               { svg: <IconClock />, label: 'Trip Length', value: '8 hours, day or night' },
-              { svg: <IconPeople />, label: 'Capacity', value: 'Up to 4 divers' },
+              { svg: <IconPeople />, label: 'Capacity', value: `Up to ${maxParty} divers, private` },
               { svg: <IconPin />, label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
               { svg: <IconDollar />, label: 'Pricing', value: pricing },
             ].map((d) => (
@@ -145,7 +201,6 @@ export default async function LobsterDiving() {
       <section className={`section ${styles.highlights}`}>
         <div className="container">
           <div style={{ textAlign: 'center' }}>
-            <span className="section-label">Pick Your Trip</span>
             <h2 className="section-title">Day or Night</h2>
           </div>
           <div className={`${styles.highlightsGrid} ${styles.highlightsTwo}`}>
@@ -160,10 +215,11 @@ export default async function LobsterDiving() {
         </div>
       </section>
 
+      <ReportNotes field="diving" />
+
       <section className={`section ${styles.logistics}`}>
         <div className="container">
           <div style={{ textAlign: 'center' }}>
-            <span className="section-label">Be Prepared</span>
             <h2 className="section-title">What to Know Before You Go</h2>
           </div>
           <div className={styles.logisticsGrid}>
@@ -212,13 +268,19 @@ export default async function LobsterDiving() {
         </div>
       </section>
 
+      <TripFaqs faqs={faqs({ season, from, perDiver, maxParty, tour })}>
+        Going for spears instead? See our <Link href="/spearfishing/">spearfishing charters</Link>.
+        Bringing guests who don't dive? Try a <Link href="/whale-watching/">private whale watching trip</Link> or
+        a <Link href="/coastal-sunset-cruises/">private sunset cruise</Link>.
+      </TripFaqs>
+
       <section className={styles.serviceCTA}>
         <img src="/images/lobster-diving-hero.jpg" alt="" className={styles.ctaBgImg} aria-hidden="true" />
         <div className="container">
-          <h2 className={styles.ctaTitle}>Ready for Lobster Season?</h2>
+          <h2 className={styles.ctaTitle}>Book a Lobster Diving Charter</h2>
           <p className={styles.ctaText}>
-            Day or night, we'll put you on the ledges where the bugs are. Season dates fill fast,
-            so grab yours before the opener.
+            Day or night, we'll put you on the ledges where the bugs are. The season runs through{' '}
+            {longDate(end)}.
           </p>
           <div className={styles.ctaActions}>
             <Link href="/book/lobster-diving/" className="btn btn--primary btn--large">
