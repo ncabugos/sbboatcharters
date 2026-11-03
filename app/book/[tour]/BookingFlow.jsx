@@ -364,9 +364,9 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
               <span style={{ fontSize: '0.9rem' }}>Guests (max {tour.maxParty})</span>
               <div className={styles.stepper}>
-                <button type="button" onClick={() => setParty((p) => Math.max(1, p - 1))} disabled={party <= 1} aria-label="Fewer guests">−</button>
+                <button type="button" onClick={() => { setParty((p) => Math.max(1, p - 1)); invalidateCheckout(); }} disabled={party <= 1} aria-label="Fewer guests">−</button>
                 <span>{party}</span>
-                <button type="button" onClick={() => setParty((p) => Math.min(tour.maxParty, p + 1))} disabled={party >= tour.maxParty} aria-label="More guests">+</button>
+                <button type="button" onClick={() => { setParty((p) => Math.min(tour.maxParty, p + 1)); invalidateCheckout(); }} disabled={party >= tour.maxParty} aria-label="More guests">+</button>
               </div>
             </div>
             <div className={styles.fieldGrid}>
@@ -386,13 +386,13 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
               />
               <input
                 className={styles.input} type="tel" placeholder="Phone" autoComplete="tel"
-                value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+                value={contact.phone} onChange={(e) => { setContact({ ...contact, phone: e.target.value }); invalidateCheckout(); }}
               />
               {showNotes && (
                 <textarea
                   className={`${styles.input} ${styles.full} ${styles.notes}`} rows={3} autoFocus
                   placeholder="Anything we should know? (celebrations, mobility, fishing goals...)"
-                  value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })}
+                  value={contact.notes} onChange={(e) => { setContact({ ...contact, notes: e.target.value }); invalidateCheckout(); }}
                 />
               )}
             </div>
@@ -581,7 +581,8 @@ function PaymentStep({ checkout, onError, onExpired, gaItem, party }) {
     [checkout.token]
   );
 
-  async function confirm() {
+  // expressEvent is set when Apple Pay, Google Pay or Link started the payment.
+  async function confirm(expressEvent) {
     if (!stripe || !elements) return;
     setPaying(true);
     onError('');
@@ -600,6 +601,8 @@ function PaymentStep({ checkout, onError, onExpired, gaItem, party }) {
       // people changed their minds.
       gaEvent('payment_failed', { currency: 'USD', value: usd(checkout.amountCents) });
       onError(error.message || 'Payment failed. Please try another card.');
+      // Without this the wallet sheet keeps spinning until it times out.
+      expressEvent?.paymentFailed({ reason: 'fail' });
     }
     setPaying(false);
   }
@@ -615,7 +618,7 @@ function PaymentStep({ checkout, onError, onExpired, gaItem, party }) {
       <button
         type="button"
         className={`btn btn--primary btn--large ${styles.fullButton}`}
-        onClick={confirm}
+        onClick={() => confirm()}
         disabled={!stripe || paying}
       >
         {paying ? <><span className={styles.spinner} />Processing…</> : `Pay ${formatUsd(checkout.amountCents)}`}
