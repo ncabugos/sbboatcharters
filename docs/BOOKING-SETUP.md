@@ -84,14 +84,15 @@ any repricing.
 | Coastal & Sunset | $636 | $954 | — | — | — |
 | Whale Watching | $636 | $954 | $1,272 | — | — |
 | Foiling | $636 | $954 | $1,272 | — | — |
-| Sport Fishing | $636 | $954 | $1,272 | $1,590 | $1,908 |
-| Create Your Own | $636 | $954 | $1,272 | $1,590 | $1,908 |
+| Sport Fishing | $636 | $954 | $1,272 | $1,908 | $2,544 |
+| Create Your Own | $636 | $954 | $1,272 | $1,908 | $2,544 |
 | Island Cruise | — | — | — | $1,908 | $2,544 |
 | Spearfishing | — | — | — | — | $2,544 |
 | Lobster Diving | — | — | — | — | $2,544 (Day or Night) |
 
-Sport Fishing and Create Your Own keep a volume discount on long trips: 6h works
-out to $250/hr and 8h to $225/hr. Every other row is a flat $300/hr.
+Every row is a flat $300/hr. Sport Fishing and Create Your Own had a volume
+discount on 6h and 8h ($250/hr and $225/hr) until 2026-11-30, removed with
+`scripts/apply-flat-hourly-rate.js`.
 
 Create Your Own Adventure is **call-to-book only** via `min_notice_hours = 8760`.
 Set it to 48 to enable instant online booking.
