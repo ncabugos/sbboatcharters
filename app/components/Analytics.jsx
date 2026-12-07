@@ -54,10 +54,14 @@ function PageViews() {
 function OutboundContactClicks() {
   useEffect(() => {
     function onClick(e) {
-      const link = e.target.closest?.('a[href^="tel:"], a[href^="mailto:"]');
+      const link = e.target.closest?.('a[href^="tel:"], a[href^="sms:"], a[href^="mailto:"]');
       if (!link) return;
       const href = link.getAttribute('href') || '';
-      gaEvent(href.startsWith('tel:') ? 'phone_click' : 'email_click', {
+      // A text is the same intent as a call, so both count as phone_click (the
+      // key event) and contact_method tells them apart.
+      const isMail = href.startsWith('mailto:');
+      gaEvent(isMail ? 'email_click' : 'phone_click', {
+        contact_method: isMail ? 'email' : href.startsWith('sms:') ? 'text' : 'call',
         link_url: href,
         page_path: window.location.pathname,
       });

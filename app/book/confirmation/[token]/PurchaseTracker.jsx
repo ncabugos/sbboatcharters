@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { gaEventOnce, usd } from '@/lib/analytics';
+import { gaEventOnce, stripEphemeralParams, usd } from '@/lib/analytics';
 
 /**
  * Reports the completed booking to GA4 as a `purchase`.
@@ -35,6 +35,10 @@ export default function PurchaseTracker({ bookingId, tourSlug, tourName, optionL
         quantity: partySize,
       }],
     });
+    // Drop `from=checkout` and Stripe's params so a reload, a shared link or a
+    // reopened tab on another device can never count this booking again.
+    const clean = stripEphemeralParams(window.location.pathname + window.location.search);
+    window.history.replaceState(window.history.state, '', clean);
   }, [bookingId, tourSlug, tourName, optionLabel, partySize, chargedCents, giftCardCents]);
 
   return null;

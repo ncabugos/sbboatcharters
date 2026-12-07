@@ -40,12 +40,14 @@ export default async function BookTourPage({ params, searchParams }) {
   if (!result) notFound();
   const { tour, options } = result;
 
-  // ?date=&option=&party= preselects a trip (the abandoned-checkout email links
+  // ?date=&option=&time=&party= preselects a trip (the abandoned-checkout email links
   // here). Anything that doesn't match this tour is ignored, not an error.
   const query = await searchParams;
   const initial = {};
   if (/^\d{4}-\d{2}-\d{2}$/.test(query.date || '')) initial.date = query.date;
   if (options.some((o) => String(o.id) === query.option)) initial.optionId = Number(query.option);
+  // A start time from a shared trip link. BookingFlow applies it only if open.
+  if (initial.date && /^\d{2}:\d{2}$/.test(query.time || '')) initial.time = query.time;
   const party = Number(query.party);
   if (Number.isInteger(party) && party >= 1 && party <= tour.max_party) initial.party = party;
 

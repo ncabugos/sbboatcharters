@@ -60,6 +60,48 @@ function prettyDate(dateStr) {
   });
 }
 
+function telHref(phone) {
+  return phone.replace(/[^0-9+]/g, '');
+}
+
+// The whole-boat price split across a full boat, rounded up to whole dollars so
+// the per-person figure never undersells the real total.
+function perPersonCents(cents, guests) {
+  return Math.ceil(cents / guests / 100) * 100;
+}
+
+// Picks the charter length with open times on a day, closest in hours to the one
+// the guest already had, so a date with only shorter trips left is never a dead end.
+function closestOpenOption(options, dayInfo, current) {
+  const open = options.filter((o) => dayInfo?.options?.[o.id]?.length);
+  if (!open.length || open.some((o) => o.id === current?.id)) return null;
+  const target = current?.durationMin ?? 0;
+  return open.reduce((best, o) =>
+    Math.abs(o.durationMin - target) < Math.abs(best.durationMin - target) ? o : best);
+}
+
+// Stripe's own decline text ("Your card was declined.") says what went wrong but
+// not what to do next. Field-level validation errors keep Stripe's wording, since
+// they point at the field to fix.
+const DECLINE_ADVICE = {
+  insufficient_funds: 'The card was declined for insufficient funds. Try another card, or Apple Pay or Google Pay.',
+  expired_card: 'This card has expired. Try another card.',
+  incorrect_cvc: 'The security code does not match. Check the 3 or 4 digits on the card and try again.',
+  invalid_cvc: 'The security code does not match. Check the 3 or 4 digits on the card and try again.',
+  incorrect_number: 'The card number is not right. Check it and try again.',
+  incorrect_zip: 'The ZIP code does not match the card. Check it and try again.',
+  processing_error: 'The payment could not be processed. Wait a moment and try again.',
+  payment_intent_authentication_failure: 'Your bank could not verify this payment. Try again and complete the check from your bank, or use another card.',
+  authentication_required: 'Your bank needs to verify this payment. Try again and complete the check from your bank.',
+};
+
+function paymentErrorMessage(error, phone) {
+  if (error.type === 'validation_error') return error.message;
+  const advice = DECLINE_ADVICE[error.decline_code] || DECLINE_ADVICE[error.code]
+    || 'Your bank declined this card. Try another card, or Apple Pay or Google Pay.';
+  return `${advice} Your time stays held until the timer runs out. Still stuck? Call ${phone} and we will book it with you.`;
+}
+
 let stripePromise = null;
 function getStripePromise() {
   if (!stripePromise && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
@@ -96,6 +138,7 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
   const [date, setDate] = useState(initial.date ?? null);
   const [optionId, setOptionId] = useState(initial.optionId ?? options[0]?.id ?? null);
   const [time, setTime] = useState(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [party, setParty] = useState(initial.party ?? 2);
   const [contact, setContact] = useState({ name: '', email: '', phone: '', notes: '' });
   const [showNotes, setShowNotes] = useState(false);
@@ -161,6 +204,17 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
   const dayInfo = date && days ? days[date] : null;
   const times = dayInfo && option ? dayInfo.options?.[option.id] || [] : [];
   const callToBookOnly = dayInfo && dayInfo.callToBook && times.length === 0;
+
+  // A shared trip link (?time=) reopens on the same start time, once, and only
+  // if that time is still open.
+  const appliedInitialTime = useRef(false);
+  useEffect(() => {
+    if (appliedInitialTime.current || !initial.time || !days) return;
+    appliedInitialTime.current = true;
+    if (date === initial.date && times.includes(initial.time)) setTime(initial.time);
+  }, [days, date, times, initial.date, initial.time]);
+
+  const cheapest = options.reduce((a, o) => (!a || o.displayCents < a.displayCents ? o : a), null);
 
   // Advertised all-in price (base + 6% fee). Tax is currently disabled, so
   // taxCents is 0 and the tax/subtotal rows drop out of the summary.
@@ -270,12 +324,45 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
     }
   }
 
+  // Private charters are a group decision. The link reopens this exact trip (tour,
+  // date, length, time, party) so whoever books does not start over.
+  async function shareTrip() {
+    const params = new URLSearchParams({
+      date, option: String(option.id), time, party: String(party),
+      utm_source: 'trip_link', utm_medium: 'referral',
+    });
+    const url = `${window.location.origin}/book/${tour.slug}/?${params}`;
+    const split = party > 1 ? party : tour.maxParty;
+    const each = formatUsd(perPersonCents(option.displayCents, split));
+    const text = `${tour.name}, ${prettyDate(date)} at ${to12h(time)} (${option.label.toLowerCase()}). ${formatUsd(option.displayCents)} for the whole boat, ${each} each for ${split} of us. All fees included.`;
+    let method = 'clipboard';
+    try {
+      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+        method = 'share_sheet';
+        await navigator.share({ title: tour.name, text, url });
+      } else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setLinkCopied(true);
+        setTimeout(() => setLinkCopied(false), 2500);
+      }
+      gaEvent('share_trip', { item_id: tour.slug, method, trip_date: date });
+    } catch {
+      // Share sheet dismissed, or clipboard blocked: nothing to report.
+    }
+  }
+
   return (
     <div className={styles.wrap}>
       <div className={styles.panel}>
         {/* Step 1 — date */}
         <section>
           <h2 className={styles.stepTitle}><span className={styles.stepNumber}>1</span> Choose a date</h2>
+          {cheapest && (
+            <p className={styles.priceNote}>
+              From <strong>{formatUsd(cheapest.displayCents)}</strong> for the whole boat ({cheapest.label.toLowerCase()}),
+              {' '}{formatUsd(perPersonCents(cheapest.displayCents, tour.maxParty))} a person with {tour.maxParty} guests. All fees included.
+            </p>
+          )}
           {tour.season && (
             <p className={styles.seasonNote}>
               Season: {seasonLabel(tour.season.start, tour.season.end)}. Dates outside the season can&apos;t be booked.
@@ -290,6 +377,8 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
             onMonth={(m) => setMonth(m)}
             onSelect={(d) => {
               setDate(d); setTime(null); invalidateCheckout();
+              const switchTo = closestOpenOption(options, days?.[d], option);
+              if (switchTo) setOptionId(switchTo.id);
               gaEvent('select_date', { item_id: tour.slug, trip_date: d });
             }}
           />
@@ -300,10 +389,13 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
           <section>
             <h2 className={styles.stepTitle}><span className={styles.stepNumber}>2</span> Choose your charter</h2>
             <div className={styles.chipRow}>
-              {options.map((o) => (
+              {options.map((o) => {
+                const openToday = !dayInfo || dayInfo.callToBook || dayInfo.options?.[o.id]?.length > 0;
+                return (
                 <button
                   key={o.id}
                   type="button"
+                  disabled={!openToday}
                   className={`${styles.chip} ${o.id === option?.id ? styles.chipSelected : ''}`}
                   onClick={() => {
                     setOptionId(o.id); setTime(null); invalidateCheckout();
@@ -314,9 +406,10 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
                   }}
                 >
                   {o.label}
-                  <span className={styles.chipPrice}>{formatUsd(o.displayCents)}</span>
+                  <span className={styles.chipPrice}>{openToday ? formatUsd(o.displayCents) : 'Full this day'}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -325,15 +418,15 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
         {date && option && (
           <section>
             <h2 className={styles.stepTitle}>
-              <span className={styles.stepNumber}>{options.length > 1 ? 3 : 2}</span> Choose a start time — {prettyDate(date)}
+              <span className={styles.stepNumber}>{options.length > 1 ? 3 : 2}</span> Choose a start time: {prettyDate(date)}
             </h2>
             {callToBookOnly || (dayInfo && times.length === 0) ? (
               <div className={styles.callToBook}>
                 {dayInfo?.callToBook
                   ? tour.minNoticeHours >= 8760
-                    ? <>Custom adventures are planned together — call <a href={`tel:${tour.callToBookPhone.replace(/[^0-9+]/g, '')}`}>{tour.callToBookPhone}</a> and we&apos;ll build your perfect day on the water.</>
-                    : <>This date is inside our short-notice window. Call <a href={`tel:${tour.callToBookPhone.replace(/[^0-9+]/g, '')}`}>{tour.callToBookPhone}</a> to book it.</>
-                  : <>No start times fit this charter length on this date — try another date or a shorter charter.</>}
+                    ? <>Custom adventures are planned together. Call <a href={`tel:${telHref(tour.callToBookPhone)}`}>{tour.callToBookPhone}</a> and we&apos;ll build your perfect day on the water.</>
+                    : <>This date is inside our short-notice window. Call <a href={`tel:${telHref(tour.callToBookPhone)}`}>{tour.callToBookPhone}</a> to book it.</>
+                  : <>No start times fit this charter length on this date. Try another date or a shorter charter.</>}
               </div>
             ) : (
               <div className={styles.chipRow}>
@@ -351,6 +444,16 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
                   </button>
                 ))}
               </div>
+            )}
+            <p className={styles.fallbackNote}>
+              Don&apos;t see a time that works? Call Captain Garrick at{' '}
+              <a href={`tel:${telHref(tour.callToBookPhone)}`}>{tour.callToBookPhone}</a> or{' '}
+              <a href={`sms:${telHref(tour.callToBookPhone)}`}>send a text</a>.
+            </p>
+            {time && (
+              <button type="button" className={styles.giftLink} onClick={shareTrip}>
+                {linkCopied ? 'Link copied' : 'Copy trip link for your group'}
+              </button>
             )}
           </section>
         )}
@@ -459,7 +562,7 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
             {!stripeReady && dueCents > 0 ? (
               <div className={styles.callToBook}>
                 Online payment is being set up. Call{' '}
-                <a href={`tel:${tour.callToBookPhone.replace(/[^0-9+]/g, '')}`}>{tour.callToBookPhone}</a> to book this trip.
+                <a href={`tel:${telHref(tour.callToBookPhone)}`}>{tour.callToBookPhone}</a> to book this trip.
               </div>
             ) : !checkout ? (
               <button
@@ -471,8 +574,8 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
                 {submitting
                   ? 'One moment…'
                   : dueCents === 0
-                    ? `Confirm booking — covered by gift card`
-                    : `Continue to payment — ${formatUsd(dueCents)}`}
+                    ? 'Confirm booking (covered by gift card)'
+                    : `Continue to payment: ${formatUsd(dueCents)}`}
               </button>
             ) : (
               <Elements
@@ -489,6 +592,7 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
                   }}
                   gaItem={gaItem}
                   party={party}
+                  phone={tour.callToBookPhone}
                 />
               </Elements>
             )}
@@ -531,9 +635,14 @@ export default function BookingFlow({ tour, options, stripeReady, initial = {} }
           <span>Total</span>
           <strong>{option ? formatUsd(dueCents) : '—'}</strong>
         </div>
+        {option && party > 1 && dueCents > 0 && (
+          <div className={styles.summaryPerPerson}>
+            {formatUsd(perPersonCents(dueCents, party))} a person for {party} guests
+          </div>
+        )}
         <div className={styles.summaryFee}>
           {option
-            ? 'The total above is the full amount due — nothing further is added at checkout.'
+            ? 'The total above is the full amount due. Nothing further is added at checkout.'
             : 'Prices include all booking fees.'}
         </div>
         {tour.policyText && <p className={styles.policy}>{tour.policyText}</p>}
@@ -561,7 +670,7 @@ function useHoldCountdown(checkout) {
   return secondsLeft;
 }
 
-function PaymentStep({ checkout, onError, onExpired, gaItem, party }) {
+function PaymentStep({ checkout, onError, onExpired, gaItem, party, phone }) {
   const stripe = useStripe();
   const elements = useElements();
   const [paying, setPaying] = useState(false);
@@ -599,8 +708,12 @@ function PaymentStep({ checkout, onError, onExpired, gaItem, party }) {
     if (error) {
       // Worth measuring: a spike here means cards are being declined, not that
       // people changed their minds.
-      gaEvent('payment_failed', { currency: 'USD', value: usd(checkout.amountCents) });
-      onError(error.message || 'Payment failed. Please try another card.');
+      gaEvent('payment_failed', {
+        currency: 'USD',
+        value: usd(checkout.amountCents),
+        error_code: error.decline_code || error.code || error.type,
+      });
+      onError(paymentErrorMessage(error, phone));
       // Without this the wallet sheet keeps spinning until it times out.
       expressEvent?.paymentFailed({ reason: 'fail' });
     }
@@ -674,6 +787,11 @@ function Calendar({ month, days, loading, selected, optionId, onMonth, onSelect 
             </button>
           );
         })}
+      </div>
+      <div className={styles.calLegend} aria-hidden="true">
+        <span><i className={styles.swatchOpen} /> Open</span>
+        <span><i className={styles.swatchCall} /> Call to book</span>
+        <span><i /> Unavailable</span>
       </div>
       {loading && <p className={styles.calNote}>Checking availability…</p>}
       {!loading && days && Object.keys(days).length === 0 && (

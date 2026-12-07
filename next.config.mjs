@@ -7,6 +7,13 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Old-site URLs that still get visits (GA4, Sep to Dec 2026).
+  async redirects() {
+    return [
+      { source: '/cruises/', destination: '/coastal-sunset-cruises/', permanent: true },
+      { source: '/our-story/', destination: '/about/', permanent: true },
+    ];
+  },
   // Ported from the old public/.htaccess, which Vercel never executed (no Apache),
   // so these headers were not actually being sent by the live site.
   async headers() {

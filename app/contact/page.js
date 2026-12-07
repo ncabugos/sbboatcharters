@@ -12,6 +12,7 @@ export default function Contact() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', charter: '', message: '' });
   const [company, setCompany] = useState(''); // honeypot — real users never see/fill this
   const [status, setStatus] = useState('idle'); // idle | sending | success | error
+  const [errorText, setErrorText] = useState('');
   const startedAt = useRef(Date.now()); // time-trap: how long the form took to fill
   const turnstileRef = useRef(null);
   const turnstileId = useRef(null);
@@ -52,7 +53,7 @@ export default function Contact() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (TURNSTILE_SITE_KEY && !token) {
-      setStatus('error');
+      fail('verification', 'One moment: the spam check is still loading. Try Send again in a few seconds.');
       return;
     }
     setStatus('sending');
@@ -67,20 +68,31 @@ export default function Contact() {
           turnstileToken: token,
         }),
       });
-      setStatus(res.ok ? 'success' : 'error');
       if (res.ok) {
+        setStatus('success');
         // The site's other conversion: an enquiry that never touches the booking
         // engine. `charter` tells us which trip the enquiry was about.
         gaEvent('generate_lead', { form_name: 'contact', charter: form.charter || 'unspecified' });
       }
-      if (!res.ok && window.turnstile && turnstileId.current !== null) {
-        window.turnstile.reset(turnstileId.current);
-        setToken('');
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        fail(`http_${res.status}`, data.error ? `${data.error}.` : '');
+        if (window.turnstile && turnstileId.current !== null) {
+          window.turnstile.reset(turnstileId.current);
+          setToken('');
+        }
       }
     } catch {
-      setStatus('error');
+      fail('network', 'The message could not be sent. Check your connection and try again.');
     }
   };
+
+  // Measured so a broken form shows up in GA4 instead of as silence.
+  function fail(reason, text) {
+    setStatus('error');
+    setErrorText(text);
+    gaEvent('contact_form_error', { reason });
+  }
   return (
     <>
       <section className={styles.hero}>
@@ -196,15 +208,17 @@ export default function Contact() {
                 <label className={styles.formLabel}>Message</label>
                 <textarea name="message" value={form.message} onChange={handleChange} className={styles.formTextarea} rows="4" placeholder="Tell us about the adventure you're imagining..." required></textarea>
               </div>
-              {/* Honeypot — visually hidden, off-screen, and skipped by tab/autofill. Bots fill it; humans don't. */}
+              {/* Honeypot: off-screen and skipped by tab. Not named "company": autofill fills that, and the server silently drops any message with it set. */}
               <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
-                <label>Company<input type="text" name="company" tabIndex={-1} autoComplete="off" value={company} onChange={(e) => setCompany(e.target.value)} /></label>
+                <label>Leave blank<input type="text" name="sbbc_trap" tabIndex={-1} autoComplete="off" value={company} onChange={(e) => setCompany(e.target.value)} /></label>
               </div>
               {TURNSTILE_SITE_KEY && (
                 <div ref={turnstileRef} className={styles.turnstile} style={{ marginBottom: '1rem' }} />
               )}
               {status === 'error' && (
-                <p className={styles.errorMsg}>Something went wrong. Please try again or call us directly.</p>
+                <p className={styles.errorMsg} role="alert">
+                  {errorText || 'Something went wrong.'} You can also call or text <a href="tel:+18057222282">(805) 722-2282</a>.
+                </p>
               )}
               <button type="submit" className="btn btn--primary btn--large" style={{ width: '100%' }} disabled={status === 'sending'}>
                 {status === 'sending' ? 'Sending...' : 'Send Message'}
