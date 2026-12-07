@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
-import { getTourPricingLabel } from '@/lib/catalog';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripDetails from '../components/TripDetails';
+import RelatedCharters from '../components/RelatedCharters';
 
 
 // Prices come from the same catalog rows checkout uses, regenerated hourly, so a
@@ -22,7 +23,6 @@ const META = {
 export const metadata = pageMetadata(META);
 
 export default async function Foiling() {
-  const pricing = await getTourPricingLabel('foiling');
   return (
     <>
       <TripSchema slug="foiling" {...META} />
@@ -62,17 +62,10 @@ export default async function Foiling() {
             </p>
           </div>
           <div className={styles.detailsCard}>
-            <h3 className={styles.detailsTitle}>Foiling Details</h3>
-            {[
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>, label: 'Location', value: 'Santa Barbara Coast' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>, label: 'Experience', value: 'All levels welcome' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>, label: 'Pricing', value: pricing },
-            ].map((d) => (
-              <div key={d.label} className={styles.detailItem}>
-                <span className={styles.detailIcon}>{d.svg}</span>
-                <div><span className={styles.detailLabel}>{d.label}</span><span className={styles.detailValue}>{d.value}</span></div>
-              </div>
-            ))}
+            <TripDetails
+              slug="foiling"
+              extra={[{ label: 'Experience', value: 'All levels welcome' }]}
+            />
             <Link href="/book/foiling/" className={`btn btn--primary ${styles.bookingCTA}`}>Book Foiling</Link>
             <a href="tel:+18057222282" className={styles.phoneLink}>Or call (805) 722-2282</a>
           </div>
@@ -92,6 +85,8 @@ export default async function Foiling() {
           ))}
         </div>
       </section>
+
+      <RelatedCharters current="foiling" />
 
       <section className={styles.serviceCTA}>
         <img src="/images/sunset-cruise.webp" alt="" className={styles.ctaBgImg} aria-hidden="true" />

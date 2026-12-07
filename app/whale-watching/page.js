@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
-import { getTourWithOptions, fromPrice, hoursLabel, perPersonPrice, CALL_FOR_PRICING } from '@/lib/catalog';
+import { getTourWithOptions, fromPrice, hoursLabel, perPersonPrice } from '@/lib/catalog';
 import { formatUsd } from '@/lib/pricing';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripDetails from '../components/TripDetails';
+import RelatedCharters from '../components/RelatedCharters';
 import TripFaqs from '../components/TripFaqs';
 import ReportNotes from '../components/ReportNotes';
 import LatestReport from '../components/LatestReport';
@@ -28,14 +30,6 @@ const META = {
 
 export const metadata = pageMetadata(META);
 
-const Icon = ({ children }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
-);
-const IconCalendar = () => <Icon><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></Icon>;
-const IconClock = () => <Icon><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>;
-const IconPeople = () => <Icon><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></Icon>;
-const IconPin = () => <Icon><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Icon>;
-const IconDollar = () => <Icon><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></Icon>;
 
 // Months from NOAA's Channel Islands National Marine Sanctuary and the National
 // Park Service (checked October 2026), not from the other pages on this site.
@@ -120,7 +114,6 @@ export default async function WhaleWatching() {
   const options = result?.options ?? [];
   const maxParty = result?.tour.max_party ?? 6;
   const from = fromPrice(options);
-  const pricing = from?.label ?? CALL_FOR_PRICING;
   const lengths = hoursLabel(options) ?? '2 to 4 hours';
   const perPerson = perPersonPrice(options, maxParty);
 
@@ -164,22 +157,10 @@ export default async function WhaleWatching() {
             </p>
           </div>
           <div className={styles.detailsCard}>
-            <h3 className={styles.detailsTitle}>Trip Details</h3>
-            {[
-              { svg: <IconCalendar />, label: 'Season', value: 'Year round, gray whales December to May' },
-              { svg: <IconClock />, label: 'Trip Length', value: lengths },
-              { svg: <IconPeople />, label: 'Capacity', value: `Up to ${maxParty} guests, private` },
-              { svg: <IconPin />, label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
-              { svg: <IconDollar />, label: 'Pricing', value: pricing },
-            ].map((d) => (
-              <div key={d.label} className={styles.detailItem}>
-                <span className={styles.detailIcon}>{d.svg}</span>
-                <div>
-                  <span className={styles.detailLabel}>{d.label}</span>
-                  <span className={styles.detailValue}>{d.value}</span>
-                </div>
-              </div>
-            ))}
+            <TripDetails
+              slug="whale-watching"
+              extra={[{ label: 'Season', value: 'Year round, gray whales December to May' }]}
+            />
             <Link href="/book/whale-watching/" className={`btn btn--primary ${styles.bookingCTA}`}>
               Book Whale Watching
             </Link>
@@ -299,6 +280,8 @@ export default async function WhaleWatching() {
         <Link href="/channel-islands-tour/">Channel Islands tour</Link>. Want an evening on the water
         instead? Book a <Link href="/coastal-sunset-cruises/">private sunset cruise</Link>.
       </TripFaqs>
+
+      <RelatedCharters current="whale-watching" />
 
       <section className={styles.serviceCTA}>
         <img src="/images/whale-watching-hero.jpg" alt="" className={styles.ctaBgImg} aria-hidden="true" />

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
 import PageSlideshow from '../components/PageSlideshow';
-import { getTourPricingLabel } from '@/lib/catalog';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripDetails from '../components/TripDetails';
+import RelatedCharters from '../components/RelatedCharters';
 import LatestReport from '../components/LatestReport';
 
 const SLIDES = [
@@ -23,9 +24,9 @@ export const revalidate = 3600;
 // Shared by the page's metadata and its TouristTrip schema, so they can't drift.
 const META = {
   path: '/sport-fishing/',
-  title: 'Santa Barbara Fishing Charters',
+  title: 'Private Santa Barbara Fishing Charters, Gear Included',
   description:
-    'Private sport fishing charters in the Santa Barbara Channel and Channel Islands. Premium tackle and a captain with 20+ years of experience. Up to 6 guests.',
+    'Private fishing charters in Santa Barbara for up to 6 guests, not a crowded party boat. Tackle and electronics included, with a local captain of 20+ years. No fishing experience needed.',
   image: '/images/hero-sportfishing-sbboatcharters.jpg',
   imageAlt: 'Sport fishing charter Santa Barbara',
 };
@@ -43,7 +44,6 @@ const HIGHLIGHTS = [
 
 
 export default async function SportFishing() {
-  const pricing = await getTourPricingLabel('sport-fishing');
   return (
     <>
       <TripSchema slug="sport-fishing" {...META} />
@@ -85,18 +85,13 @@ export default async function SportFishing() {
             </p>
           </div>
           <div className={styles.detailsCard}>
-            <h3 className={styles.detailsTitle}>Charter Details</h3>
-            {[
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>, label: 'Capacity', value: 'Up to 6 passengers' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>, label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>, label: 'Target Species', value: 'Calico Bass, Yellowtail, White Seabass, Halibut, Lingcod' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>, label: 'Pricing', value: pricing },
-            ].map((d) => (
-              <div key={d.label} className={styles.detailItem}>
-                <span className={styles.detailIcon}>{d.svg}</span>
-                <div><span className={styles.detailLabel}>{d.label}</span><span className={styles.detailValue}>{d.value}</span></div>
-              </div>
-            ))}
+            <TripDetails
+              slug="sport-fishing"
+              extra={[
+                { label: 'Target species', value: 'Calico bass, yellowtail, white seabass, halibut, lingcod' },
+                { label: 'Included', value: 'Tackle, live bait when available, fish finders and chart plotter' },
+              ]}
+            />
             <Link href="/book/sport-fishing/" className={`btn btn--primary ${styles.bookingCTA}`}>Book Sport Fishing</Link>
             <a href="tel:+18057222282" className={styles.phoneLink}>Or call (805) 722-2282</a>
             <LatestReport />
@@ -118,6 +113,8 @@ export default async function SportFishing() {
           ))}
         </div>
       </section>
+
+      <RelatedCharters current="sport-fishing" />
 
       <section className={styles.serviceCTA}>
         <img src="/images/sunset-cruise.webp" alt="" className={styles.ctaBgImg} aria-hidden="true" />

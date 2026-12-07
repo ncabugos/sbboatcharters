@@ -1,3 +1,4 @@
+import { buildBusinessSchema, jsonLdString } from '@/lib/structuredData';
 import Link from 'next/link';
 import styles from './page.module.css';
 import { getGoogleReviews } from '@/lib/googleReviews';
@@ -297,6 +298,14 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* The business again, with the live Google rating shown on this page.
+          Same @id as the footer node, so the two merge into one entity. */}
+      {google?.rating && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdString(buildBusinessSchema({ rating: google })) }}
+        />
+      )}
       {/* ===== HERO WITH VIDEO BACKGROUND ===== */}
       <section className={styles.hero}>
         <div className={styles.heroVideoWrap}>

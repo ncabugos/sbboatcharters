@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import styles from './coastal-sunset-cruises.module.css';
 import svc from '../components/ServicePage.module.css';
-import { getTourWithOptions, fromPrice, hoursLabel, perPersonPrice, CALL_FOR_PRICING } from '@/lib/catalog';
+import { getTourWithOptions, fromPrice, hoursLabel, perPersonPrice } from '@/lib/catalog';
 import { formatUsd } from '@/lib/pricing';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripDetails from '../components/TripDetails';
+import RelatedCharters from '../components/RelatedCharters';
 import TripFaqs from '../components/TripFaqs';
 
 const SLUG = 'coastal-sunset-cruise';
@@ -61,13 +63,6 @@ const HIGHLIGHTS = [
   { image: '/images/experiences-custom-routes.jpeg', title: 'Custom Routes', desc: 'From Carpinteria to Hollister Ranch, tell us where you want to go and we will chart the course.' },
 ];
 
-const DETAIL_ICONS = {
-  clock: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-  dollar: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
-  users: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-  pin: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>,
-  sun: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>,
-};
 
 function faqs({ options, maxParty, perPerson, from, tour }) {
   const prices = options
@@ -99,6 +94,10 @@ function faqs({ options, maxParty, perPerson, from, tour }) {
     {
       q: 'What is the cancellation policy?',
       a: tour?.policy_text || 'Call (805) 722-2282 for the current cancellation policy.',
+    },
+    {
+      q: 'Do I need a boating license?',
+      a: 'No. Captain Garrick runs the boat on every trip, so nobody in your group needs a boating license or any experience. It works like a private boat rental with the captain included: the whole boat is yours.',
     },
     {
       q: 'Where do we meet?',
@@ -153,19 +152,10 @@ export default async function CoastalSunsetCruises() {
             </p>
           </div>
           <div className={styles.detailsCard}>
-            <h3 className={styles.detailsTitle}>Trip Details</h3>
-            {[
-              { icon: 'clock', label: 'Trip Length', value: lengths },
-              { icon: 'dollar', label: 'Pricing', value: from?.label ?? CALL_FOR_PRICING },
-              { icon: 'users', label: 'Capacity', value: `Up to ${maxParty} guests, private` },
-              { icon: 'pin', label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
-              { icon: 'sun', label: 'Best Time', value: 'Start 1 to 2 hours before sunset' },
-            ].map((d) => (
-              <div key={d.label} className={styles.detailItem}>
-                <span className={styles.detailIcon}>{DETAIL_ICONS[d.icon]}</span>
-                <div><span className={styles.detailLabel}>{d.label}</span><span className={styles.detailValue}>{d.value}</span></div>
-              </div>
-            ))}
+            <TripDetails
+              slug="coastal-sunset-cruise"
+              extra={[{ label: 'Best time', value: 'Start 1 to 2 hours before sunset' }]}
+            />
             <Link href={`/book/${SLUG}/`} className={`btn btn--primary ${styles.bookingCTA}`}>Book a Sunset Cruise</Link>
             <a href="tel:+18057222282" className={styles.phoneLink}>Or call (805) 722-2282</a>
           </div>
@@ -231,6 +221,8 @@ export default async function CoastalSunsetCruises() {
       </TripFaqs>
 
       {/* CTA */}
+      <RelatedCharters current="coastal-sunset-cruises" />
+
       <section className={styles.serviceCTA}>
         <img src="/images/sunset-cruise.webp" alt="" className={styles.ctaBgImg} aria-hidden="true" />
         <div className="container">

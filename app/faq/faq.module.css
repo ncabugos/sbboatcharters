@@ -66,6 +66,19 @@
 
 .faqItemOpen .faqAnswer { max-height: 600px; }
 
+.faqAnswer p.faqLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  padding-top: 0;
+  font-size: var(--fs-small);
+}
+
+.faqLinks a {
+  color: var(--color-accent);
+  font-weight: var(--fw-semibold);
+}
+
 .faqAnswer p {
   padding: 0 clamp(1.25rem, 4vw, var(--space-2xl)) clamp(1rem, 3vw, var(--space-xl));
   color: var(--color-text-secondary);

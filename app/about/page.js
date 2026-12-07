@@ -1,5 +1,6 @@
 import styles from './about.module.css';
 import { pageMetadata } from '@/lib/seo';
+import { buildCaptainSchema, jsonLdString } from '@/lib/structuredData';
 
 export const metadata = pageMetadata({
   path: '/about/',
@@ -13,6 +14,7 @@ export const metadata = pageMetadata({
 export default function About() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(buildCaptainSchema()) }} />
       <section className={styles.hero}>
         <img
           src="/images/belafonte/channel-island-charters.webp"

@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
-import { getTourPricingLabel } from '@/lib/catalog';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripDetails from '../components/TripDetails';
+import RelatedCharters from '../components/RelatedCharters';
 
 
 // Prices come from the same catalog rows checkout uses, regenerated hourly, so a
@@ -12,9 +13,11 @@ export const revalidate = 3600;
 // Shared by the page's metadata and its TouristTrip schema, so they can't drift.
 const META = {
   path: '/channel-islands-tour/',
-  title: 'Channel Islands Private Boat Tour',
+  // GSC Sep to Dec 2026: 425 impressions at position 8.4 and no clicks under the
+  // old title. Leads with the island people search for and the trip length.
+  title: 'Private Santa Cruz Island Boat Charter, 6 or 8 Hours',
   description:
-    'Private 6 or 8 hour boat trips from Santa Barbara to Santa Cruz Island. Snorkeling, sea caves, whales and beach time for up to 6 guests on the Belafonte.',
+    'Cross the Santa Barbara Channel in about an hour aboard the twin 200 hp Belafonte. Private 6 or 8 hour trips to Santa Cruz Island for up to 6 guests: snorkeling, sea caves, all fees included.',
   image: '/images/hero-channel-islands.jpg',
   imageAlt: 'Channel Islands from the water',
 };
@@ -31,7 +34,6 @@ const HIGHLIGHTS = [
 ];
 
 export default async function ChannelIslandsTour() {
-  const pricing = await getTourPricingLabel('full-day-island-cruise');
   return (
     <>
       <TripSchema slug="full-day-island-cruise" {...META} />
@@ -77,23 +79,14 @@ export default async function ChannelIslandsTour() {
             </p>
           </div>
           <div className={styles.detailsCard}>
-            <h3 className={styles.detailsTitle}>Trip Details</h3>
-            {[
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>, label: 'Duration', value: '6 hours (3/4 day) or 8 hours (full day)' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>, label: 'Capacity', value: 'Up to 6 passengers' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>, label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l4-8 4 4 3-5 4 9"/></svg>, label: 'Crossing Time', value: '~1 hour to Santa Cruz Island' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>, label: 'Activities', value: 'Snorkeling, diving, fishing, surfing, whale watching, beach exploration' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>, label: 'Pricing', value: pricing },
-            ].map((d) => (
-              <div key={d.label} className={styles.detailItem}>
-                <span className={styles.detailIcon}>{d.svg}</span>
-                <div>
-                  <span className={styles.detailLabel}>{d.label}</span>
-                  <span className={styles.detailValue}>{d.value}</span>
-                </div>
-              </div>
-            ))}
+            <TripDetails
+              slug="full-day-island-cruise"
+              length="6 hours (3/4 day) or 8 hours (full day)"
+              extra={[
+                { label: 'Crossing', value: 'About 1 hour to Santa Cruz Island' },
+                { label: 'Activities', value: 'Snorkeling, diving, fishing, surfing, whale watching, beach exploration' },
+              ]}
+            />
             <Link href="/book/full-day-island-cruise/" className={`btn btn--primary ${styles.bookingCTA}`}>
               Book Channel Islands Tour
             </Link>
@@ -157,6 +150,8 @@ export default async function ChannelIslandsTour() {
           </div>
         </div>
       </section>
+
+      <RelatedCharters current="channel-islands-tour" />
 
       <section className={styles.serviceCTA}>
         <img src="/images/sunset-cruise.webp" alt="" className={styles.ctaBgImg} aria-hidden="true" />

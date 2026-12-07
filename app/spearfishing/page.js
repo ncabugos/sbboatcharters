@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import styles from '../components/ServicePage.module.css';
 import PageSlideshow from '../components/PageSlideshow';
-import { getTourPricingLabel } from '@/lib/catalog';
 import { pageMetadata } from '@/lib/seo';
 import TripSchema from '../components/TripSchema';
+import TripDetails from '../components/TripDetails';
+import RelatedCharters from '../components/RelatedCharters';
 import LatestReport from '../components/LatestReport';
 
 const SLIDES = [
@@ -107,7 +108,6 @@ const SPECIES = [
 
 
 export default async function Spearfishing() {
-  const pricing = await getTourPricingLabel('spearfishing');
   return (
     <>
       <TripSchema slug="spearfishing" {...META} />
@@ -150,21 +150,11 @@ export default async function Spearfishing() {
             </p>
           </div>
           <div className={styles.detailsCard}>
-            <h3 className={styles.detailsTitle}>Expedition Details</h3>
-            {[
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>, label: 'Capacity', value: 'Up to 4 passengers' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>, label: 'Departure', value: 'Santa Barbara Harbor, Marina 3' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>, label: 'Target Species', value: 'White Sea Bass, Yellowtail, Bluefin Tuna, Lingcod, Sheephead' },
-              { svg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>, label: 'Pricing', value: pricing },
-            ].map((d) => (
-              <div key={d.label} className={styles.detailItem}>
-                <span className={styles.detailIcon}>{d.svg}</span>
-                <div>
-                  <span className={styles.detailLabel}>{d.label}</span>
-                  <span className={styles.detailValue}>{d.value}</span>
-                </div>
-              </div>
-            ))}
+            <TripDetails
+              slug="spearfishing"
+              guests="divers"
+              extra={[{ label: 'Target species', value: 'White seabass, yellowtail, bluefin tuna, lingcod, sheephead' }]}
+            />
             <Link href="/book/spearfishing/" className={`btn btn--primary ${styles.bookingCTA}`}>
               Book Spearfishing
             </Link>
@@ -184,6 +174,8 @@ export default async function Spearfishing() {
           ))}
         </div>
       </section>
+
+      <RelatedCharters current="spearfishing" />
 
       <section className={styles.serviceCTA}>
         <img src="/images/sunset-cruise.webp" alt="" className={styles.ctaBgImg} aria-hidden="true" />
