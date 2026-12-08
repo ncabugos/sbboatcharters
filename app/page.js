@@ -442,6 +442,11 @@ export default async function HomePage() {
               See All Trips
             </Link>
           </div>
+          <p style={{ textAlign: 'center', marginTop: 'var(--space-lg)', fontSize: 'var(--fs-small)' }}>
+            <Link href="/guides/private-charter-vs-party-boat/" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>
+              Private charter or party boat? How they compare
+            </Link>
+          </p>
         </div>
       </section>
 

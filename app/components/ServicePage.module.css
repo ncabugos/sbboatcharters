@@ -765,6 +765,17 @@
   margin-bottom: var(--space-md);
 }
 
+.relatedGuide {
+  text-align: center;
+  margin-top: var(--space-xl);
+  font-size: var(--fs-small);
+}
+
+.relatedGuide a {
+  color: var(--color-accent);
+  font-weight: var(--fw-semibold);
+}
+
 .relatedBook {
   font-size: var(--fs-small);
   font-weight: var(--fw-semibold);

@@ -18,6 +18,7 @@ const INFO_LINKS = [
   { label: 'The Belafonte', href: '/the-belafonte' },
   { label: 'Gallery', href: '/gallery' },
   { label: 'Channel Report', href: '/report' },
+  { label: 'Guides', href: '/guides/' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Contact', href: '/contact' },
 ];

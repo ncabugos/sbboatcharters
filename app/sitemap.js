@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db';
 import { getPublishedReports, reportPath } from '@/lib/reports';
+import { GUIDES, guidePath } from '@/lib/guides';
 
 const SITE = 'https://www.sbboatcharters.com';
 
@@ -27,6 +28,8 @@ const MARKETING = [
   '/gift-cards/',
   '/gift-cards/purchase/',
   '/book/',
+  '/guides/',
+  ...GUIDES.map((g) => guidePath(g.slug)),
 ];
 
 // Deliberately absent:

@@ -21,11 +21,25 @@ const RELATED = {
   'spearfishing': ['lobster-diving', 'sport-fishing', 'channel-islands-tour'],
   'lobster-diving': ['spearfishing', 'channel-islands-tour', 'sport-fishing'],
   'foiling': ['coastal-sunset-cruises', 'channel-islands-tour', 'whale-watching'],
+  // The /guides/ pages.
+  'guide-party-boat': ['coastal-sunset-cruises', 'sport-fishing', 'whale-watching'],
+  'guide-santa-cruz': ['channel-islands-tour', 'whale-watching', 'spearfishing'],
 };
 
-// current: this page's path without slashes ('whale-watching').
+// The guide that answers the question a reader of this trip page is most likely
+// weighing. Gives each guide links from the trip pages, not only the footer.
+const GUIDE = {
+  'coastal-sunset-cruises': ['private-charter-vs-party-boat', 'Private charter or party boat? How they compare'],
+  'sport-fishing': ['private-charter-vs-party-boat', 'Private fishing charter or party boat? How they compare'],
+  'whale-watching': ['private-charter-vs-party-boat', 'Private charter or shared boat? How they compare'],
+  'channel-islands-tour': ['santa-cruz-island-by-boat', 'Guide: Santa Cruz Island by boat from Santa Barbara'],
+  'spearfishing': ['santa-cruz-island-by-boat', 'Guide: Santa Cruz Island by boat from Santa Barbara'],
+};
+
+// current: this page's path without slashes ('whale-watching'), or a guide key.
 export default function RelatedCharters({ current }) {
   const slugs = RELATED[current] ?? [];
+  const guide = GUIDE[current];
   return (
     <section className={`section ${styles.related}`}>
       <div className="container">
@@ -39,6 +53,11 @@ export default function RelatedCharters({ current }) {
             </div>
           ))}
         </div>
+        {guide && (
+          <p className={styles.relatedGuide}>
+            <Link href={`/guides/${guide[0]}/`}>{guide[1]}</Link>
+          </p>
+        )}
       </div>
     </section>
   );

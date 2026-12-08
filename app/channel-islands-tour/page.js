@@ -27,7 +27,7 @@ export const metadata = pageMetadata(META);
 const HIGHLIGHTS = [
   { image: '/images/santa-cruz-island.webp', title: 'Santa Cruz Island', desc: 'California\'s largest Channel Island with 77 miles of rugged coastline, towering sea cliffs, and pristine beaches.' },
   { image: '/images/marine-wildlife.jpeg', title: 'Marine Wildlife', desc: 'Dolphins, seals, sea lions, and seasonal whale sightings in one of the most biodiverse marine environments.' },
-  { image: '/images/instagram/SBCharters-IG-2.jpeg', title: 'Giant Sea Caves', desc: 'Explore Painted Cave — one of the world\'s largest sea caves at over 1,215 feet deep — and dozens more.' },
+  { image: '/images/instagram/SBCharters-IG-2.jpeg', title: 'Giant Sea Caves', desc: 'Explore Painted Cave, one of the world\'s largest sea caves at 1,227 feet long, and dozens more.' },
   { image: '/images/snorkle-diving.webp', title: 'Snorkeling & Diving', desc: 'Crystal-clear waters and lush kelp forests teeming with garibaldi, lobster, and vibrant marine life.' },
   { image: '/images/belafonte/channel-island-charters.webp', title: 'Private Beaches', desc: 'Anchor in secluded coves accessible only by boat. Swim, sunbathe, and explore without the crowds.' },
   { image: '/images/whale-watching-orcas.jpg', title: 'Whale Watching', desc: 'Gray whales from December to May, humpbacks and blue whales through the summer. We know the migration routes.', href: '/whale-watching/' },
@@ -75,7 +75,11 @@ export default async function ChannelIslandsTour() {
             <p className={styles.infoText}>
               Whether you want to explore the world-famous <strong>Painted Cave</strong>, search for
               whales and dolphins, swim through lush kelp forests, or simply anchor in a private cove
-              for drinks and food — this island charter has you covered.
+              for drinks and food, this island charter has you covered.
+            </p>
+            <p className={styles.infoText}>
+              Planning the day? Read our <Link href="/guides/santa-cruz-island-by-boat/">guide to Santa Cruz Island by boat</Link>:
+              crossing time, Painted Cave, snorkeling and what to bring.
             </p>
           </div>
           <div className={styles.detailsCard}>
