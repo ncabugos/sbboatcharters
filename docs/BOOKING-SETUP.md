@@ -187,7 +187,7 @@ number" → code `000000`.
 | `RESEND_API_KEY` | already configured |
 | `CRON_SECRET` | 16+ random chars. Vercel sends it as `Authorization: Bearer …` on cron invocations; the route 401s without it. |
 | `GOOGLE_REVIEW_URL` | Google review link. **Until this is set the review-request cron no-ops** — that is the feature's off switch. |
-| `BOOKING_NOTIFY_EMAIL` | **must be absent in production** — it replaces the entire booking-alert list (captain + Nick), so alerts would go only to whatever you set. Set it in dev (comma-separated for several addresses). |
+| `BOOKING_NOTIFY_EMAIL` | **must be absent in production** — it replaces the entire booking-alert list (the captain's Gmail and the `book@sbboatcharters.com` inbox in Resend), so alerts would go only to whatever you set. Set it in dev (comma-separated for several addresses). |
 
 `NEXT_PUBLIC_*` vars are inlined **at build time** — changing one requires a
 redeploy, not just a save. Server-side vars also need a redeploy to take effect.
