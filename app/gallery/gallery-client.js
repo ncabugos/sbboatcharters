@@ -392,10 +392,12 @@ export default function GalleryClient({ instagramData }) {
 // carousel position and the fallback state reset whenever the post changes.
 function IgLightboxMedia({ post }) {
   const [childIndex, setChildIndex] = useState(0);
-  const [videoFailed, setVideoFailed] = useState(false);
+  // Some videos have no file in the feed, and a file can fail to load. Both
+  // show Instagram's own embed player instead.
+  const [videoFailed, setVideoFailed] = useState(
+    post.mediaType === 'VIDEO' && !post.videoUrl
+  );
 
-  // The mp4 is a signed IG CDN URL that can expire before the page regenerates.
-  // When it fails, Instagram's own embed player shows the post instead.
   if (videoFailed && post.shortcode) {
     return (
       <div className={styles.igModalImg}>
